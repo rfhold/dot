@@ -22,6 +22,7 @@ home/.ssh/authorized_keys
 home/.gnupg/gpg-agent.conf
 home/.gnupg/gpg-agent.log
 .config/fish/fish_variables
+/.config/n1-deck/profiles.lock
 .config/opencode/plugins/cuthulu.js
 .config/opencode/service.json
 .config/opencode/dcp-prompts/defaults/

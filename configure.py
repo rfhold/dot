@@ -276,6 +276,9 @@ def link_config_dir(source, target, exclude=None):
         link_path = f"{target}/{dst}"
         link_info = host.get_fact(Link, path=link_path)
         # link_info is False when path exists but is a real directory (not a symlink)
+        if link_info is False and dst == "n1-deck" and source == f"{home}/dot/.config":
+            print(f"Preserving {link_path}: N1 Deck requires a directory link, not individual file links.")
+            continue
         replace_real_dir = dst == ".agents" and target.startswith(f"{home}/repos/")
         if link_info is False and not replace_real_dir:
             real_dir_children.append(path)
@@ -838,6 +841,18 @@ if has_tag("packages") and pkg_manager == "brew":
         and "browser-use" not in host.get_fact(BrewCasks)
     ):
         brew.casks(name="Install Browser Use", casks=["rfhold/tap/browser-use"])
+    if (
+        host.get_fact(Arch) == "arm64"
+        and int(host.get_fact(MacosVersion).split(".", 1)[0]) >= 15
+        and "n1-deck" not in host.get_fact(BrewCasks)
+    ):
+        server.shell(
+            name="Trust the N1 Deck Homebrew cask",
+            commands=[
+                "if brew command trust >/dev/null 2>&1; then brew trust --cask rfhold/tap/n1-deck; fi"
+            ],
+        )
+        brew.casks(name="Install N1 Deck", casks=["rfhold/tap/n1-deck"])
 
     alacritty_source = f"{home}/.cache/dot/alacritty"
     files.directory(name="Ensure Alacritty source parent exists", path=f"{home}/.cache/dot")
