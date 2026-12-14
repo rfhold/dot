@@ -1,5 +1,11 @@
 {
   "permissions": {
-    "deny": ["mcp__claude-artifacts"]
-  }
+    "deny": [
+      "mcp__claude-artifacts"
+    ]
+  },
+  "autoMemoryEnabled": false,
+  "enableWorkflows": false,
+  "outputStyle": "Concise",
+  "switchModelsOnFlag": false
 }
