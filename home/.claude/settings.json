@@ -7,5 +7,9 @@
   "autoMemoryEnabled": false,
   "enableWorkflows": false,
   "outputStyle": "Concise",
-  "switchModelsOnFlag": false
+  "switchModelsOnFlag": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
 }
