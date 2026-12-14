@@ -3,6 +3,8 @@
 ## Commits and Pull Requests
 - Use Conventional Commits format for commit messages and PR titles.
 - Do not add "Co-authored-by" trailers to commits or PRs.
+- Do not add 'Generated with Claude Code' to PR descriptions
+- Always include the Jira section, even with None
 
 ## Communication Style
 - Do not use emojis unless specifically requested by the user.
