@@ -3,6 +3,7 @@
   "experimental": {
     "subagent_depth": 2,
     "automations": true,
+    "mcp_skills": true,
     "mcp_events": true
   },
   "worktree": {
