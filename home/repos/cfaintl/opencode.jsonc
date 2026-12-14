@@ -35,21 +35,9 @@
   },
   "plugins": [
     "@stablekernel/opencode-bifrost@0.8.0",
-    {
-      "package": "{env:HOME}/.config/opencode/providers/cfa-skills",
-      "options": {
-        "configFile": "~/repos/cfaintl/.agents/cfa-skills.json"
-      }
-    },
     "@tarquinen/opencode-dcp@3.2.0",
     {
       "package": "github:nolnoch/grayboard#v2.4.2::path:adapters/opencode-v2"
     }
-  ],
-  "commands": {
-    "cfa-skills-update": {
-      "description": "Explain how to update the locked cfa-skills dependency",
-      "template": "cfa-skills is acquired by the dotfiles Bun lockfile, not OpenCode's plugin cache. Updating requires an explicit dependency update in ~/dot and a restart of OpenCode. Explain this without deleting caches, changing dependencies, or executing any update command."
-    }
-  }
+  ]
 }
