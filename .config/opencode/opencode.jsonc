@@ -21,12 +21,20 @@
       "computer-use": {
         "type": "local",
         "protocol": "2026-07-28",
-        "command": ["computer-use-mcp"]
+        "command": [
+          "/bin/sh",
+          "-c",
+          "if [ \"$(uname -s)\" = Darwin ]; then exec '/Applications/Computer Use.app/Contents/Helpers/computer-use-mcp'; else exec computer-use-mcp; fi"
+        ]
       },
       "browser-use": {
         "type": "local",
         "protocol": "2026-07-28",
-        "command": ["browser-use-mcp"],
+        "command": [
+          "/bin/sh",
+          "-c",
+          "if [ \"$(uname -s)\" = Darwin ]; then exec '/Applications/Browser Use.app/Contents/Helpers/browser-use-mcp'; else exec browser-use-mcp; fi"
+        ],
         "disabled": true
       },
       "re-search": {
