@@ -1,0 +1,7 @@
+{
+  "theme": "auto",
+  "autoCompactEnabled": true,
+  "permissions": {
+    "deny": ["mcp__claude-artifacts"]
+  }
+}
