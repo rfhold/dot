@@ -131,21 +131,21 @@ describe("updateOpenCodePluginPins", () => {
     expect(readFileSync(file, "utf8")).toContain("#opencode/v1.2.3");
   });
 
-  test("preserves cfaintl branch references", async () => {
+  test("preserves external branch references", async () => {
     const root = makeRoot();
-    const file = writeConfig(root, "home/repos/cfaintl/.agents/opencode.jsonc", [
-      '["cfaintl-skills@git+ssh://git@github.com/cfaintl/skills.git#main", { "include": ["brainstorming"] }]',
+    const file = writeConfig(root, "home/repos/example/.agents/opencode.jsonc", [
+      '["example-skills@git+ssh://git@github.com/example/skills.git#main", { "include": ["brainstorming"] }]',
     ]);
 
     const updates = await updateOpenCodePluginPins({
       root,
       tagLookup: () => {
-        throw new Error("cfaintl should not query tags");
+        throw new Error("external branch references should not query tags");
       },
     });
 
     expect(updates).toEqual([]);
-    expect(readFileSync(file, "utf8")).toContain("git+ssh://git@github.com/cfaintl/skills.git#main");
+    expect(readFileSync(file, "utf8")).toContain("git+ssh://git@github.com/example/skills.git#main");
   });
 
   test("updates rfhold pins across global, project, and org config layers", async () => {

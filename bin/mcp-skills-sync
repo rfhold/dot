@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+# Copy the skills MCP servers advertise over the MCP Skills extension (skills/list +
+# resources/read, protocol 2026-07-28) into Claude Code's skills folder.
+# Servers are the HTTP entries in Claude Code's config. Each call uses the OAuth token
+# Claude Code stored for that server, or no auth when there is none. Servers that do
+# not implement skills/list are ignored; stdio servers are not supported.
+#
+#   mcp-skills-sync           sync now
+#   mcp-skills-sync --daily   sync at most once a day; a server whose stored token has
+#                             expired is skipped and the day is retried on the next run
+#
+# Env overrides:
+#   MCP_SKILLS_SERVERS   space-separated server names to sync (default: all HTTP servers)
+#   MCP_SKILLS_DIR       where skills go (default: $CLAUDE_CONFIG_DIR/skills or ~/.claude/skills)
+#
+# Each synced skill gets a .mcp-skills-sync marker naming its server. Reruns replace
+# only marked folders, never a skill you made by hand, and remove marked ones their
+# server no longer lists.
+set -euo pipefail
+
+CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+  CONFIG_JSON="$CLAUDE_CONFIG_DIR/.claude.json"
+else
+  CONFIG_JSON="$HOME/.claude.json"
+fi
+DEST="${MCP_SKILLS_DIR:-$CONFIG_DIR/skills}"
+PROTO="2026-07-28"
+MARKER=".mcp-skills-sync"
+LEGACY_MARKER=".chikin-sync"   # written by the old chikin-only script; owner is chikin
+STAMP="${XDG_STATE_HOME:-$HOME/.local/state}/mcp-skills-sync/last-success"
+
+DAILY=0
+case "${1:-}" in
+  --daily) DAILY=1 ;;
+  "") ;;
+  *) echo "usage: $0 [--daily]" >&2; exit 2 ;;
+esac
+
+die() { echo "error: $*" >&2; exit 1; }
+if [ "$DAILY" = 1 ]; then
+  [ "$(cat "$STAMP" 2>/dev/null)" = "$(date +%F)" ] && exit 0
+  echo "--- $(date '+%F %T')"
+fi
+for c in curl jq shasum security base64; do command -v "$c" >/dev/null || die "missing $c"; done
+[ -f "$CONFIG_JSON" ] || die "no Claude Code config at $CONFIG_JSON"
+
+# --- stored OAuth logins from Claude Code's keychain entry -------------------
+# The entry name gets a hash of CLAUDE_CONFIG_DIR appended when that is set.
+service="Claude Code-credentials"
+if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then
+  service="$service-$(printf '%s' "$CLAUDE_CONFIG_DIR" | shasum -a 256 | cut -c1-8)"
+fi
+oauth=$(security find-generic-password -s "$service" -w 2>/dev/null | jq -c '.mcpOAuth // {}' 2>/dev/null) || oauth='{}'
+[ -n "$oauth" ] || oauth='{}'
+
+# --- one stateless JSON-RPC call to $URL with $TOKEN --------------------------
+# rpc METHOD PARAMS_JSON [MCP_NAME_HEADER] -> prints .result
+# Returns 1 on failure, 3 when the server does not implement METHOD.
+rpc() {
+  local method=$1 params=$2 name=${3:-} body resp code
+  body=$(jq -cn --arg m "$method" --arg v "$PROTO" --argjson p "$params" '{
+    jsonrpc: "2.0", id: 1, method: $m,
+    params: ($p + {_meta: {
+      "io.modelcontextprotocol/protocolVersion": $v,
+      "io.modelcontextprotocol/clientInfo": {name: "mcp-skills-sync", version: "1"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }})
+  }')
+  local hdrs=(-H "Accept: application/json, text/event-stream"
+              -H "Content-Type: application/json"
+              -H "MCP-Protocol-Version: $PROTO"
+              -H "Mcp-Method: $method")
+  if [ -n "$name" ]; then hdrs+=(-H "Mcp-Name: $name"); fi
+  # The token goes in through a header file, so it never shows in `ps`.
+  if [ -n "$TOKEN" ]; then
+    resp=$(curl -sS --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors -w $'\n%{http_code}' "${hdrs[@]}" \
+      -H @<(printf 'Authorization: Bearer %s\n' "$TOKEN") \
+      --data-binary "$body" "$URL") || { echo "$method: request failed" >&2; return 1; }
+  else
+    resp=$(curl -sS --proto '=https' --tlsv1.2 --max-time 60 --retry 3 --retry-all-errors -w $'\n%{http_code}' "${hdrs[@]}" \
+      --data-binary "$body" "$URL") || { echo "$method: request failed" >&2; return 1; }
+  fi
+  code=${resp##*$'\n'}; resp=${resp%$'\n'*}
+  # A streamed (SSE) reply: keep the last data: line.
+  if [ "${resp:0:1}" != "{" ]; then
+    resp=$(printf '%s\n' "$resp" | sed -n 's/^data: \{0,1\}//p' | tail -n 1)
+  fi
+  case $code in
+    401|403) echo "$method: HTTP $code from $URL. Re-authenticate the server in Claude Code (/mcp), then rerun." >&2; return 1 ;;
+  esac
+  if jq -e '.error.code == -32601' >/dev/null 2>&1 <<<"$resp"; then return 3; fi
+  if ! jq -e 'has("result")' >/dev/null 2>&1 <<<"$resp"; then
+    echo "$method: HTTP $code: $(jq -c '.error // .' <<<"$resp" 2>/dev/null || printf '%s' "$resp" | head -c 300)" >&2
+    return 1
+  fi
+  jq -c .result <<<"$resp"
+}
+
+# owner DIR -> prints the server that synced DIR; fails for hand-made skills
+owner() {
+  if [ -f "$1/$MARKER" ]; then head -n 1 "$1/$MARKER"
+  elif [ -f "$1/$LEGACY_MARKER" ]; then echo chikin
+  else return 1
+  fi
+}
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$DEST"
+
+jq -r '(.mcpServers // {}) | to_entries[] | select(.value.type == "http") | "\(.key)\t\(.value.url)"' \
+  "$CONFIG_JSON" > "$tmp/servers"
+if [ -n "${MCP_SKILLS_SERVERS:-}" ]; then
+  awk -F'\t' -v want=" $MCP_SKILLS_SERVERS " 'index(want, " " $1 " ")' "$tmp/servers" > "$tmp/servers.f"
+  mv "$tmp/servers.f" "$tmp/servers"
+fi
+
+: > "$tmp/listed"       # server<TAB>skill for every skill a server listed
+: > "$tmp/ok_servers"   # servers whose listing completed, so their stale skills can go
+synced=0 failed=0 pending=0
+
+while IFS=$'\t' read -r server URL <&5; do
+  [[ $server =~ ^[A-Za-z0-9._-]+$ ]] || { echo "skip server '$server': unsafe name" >&2; failed=$((failed + 1)); continue; }
+
+  # --- token for this server ------------------------------------------------
+  TOKEN=""
+  entry=$(jq -c --arg n "$server" --arg u "$URL" \
+    '[to_entries[] | .value | select(.serverName == $n)] | (map(select(.serverUrl == $u)) + .)[0] // empty' <<<"$oauth")
+  if [ -n "$entry" ]; then
+    TOKEN=$(jq -r '.accessToken // empty' <<<"$entry")
+    exp=$(jq -r '.expiresAt // 0 | floor' <<<"$entry")
+    if [ "$exp" -gt 0 ] && [ "$exp" -lt 100000000000 ]; then exp=$((exp * 1000)); fi   # seconds -> ms
+    if [ "$exp" -gt 0 ] && [ "$exp" -le "$(( $(date +%s) * 1000 ))" ]; then
+      if [ "$DAILY" = 1 ]; then
+        echo "skip $server: stored token expired; retrying next run"
+      else
+        echo "skip $server: stored token expired. In Claude Code open /mcp > $server > Reconnect, then rerun." >&2
+        failed=$((failed + 1))
+      fi
+      pending=1
+      continue
+    fi
+  fi
+  unset entry
+
+  # --- skills/list, all pages -----------------------------------------------
+  : > "$tmp/skills.jsonl"
+  cursor="" ok=1
+  while :; do
+    params='{}'
+    if [ -n "$cursor" ]; then params=$(jq -cn --arg c "$cursor" '{cursor: $c}'); fi
+    rc=0; res=$(rpc skills/list "$params") || rc=$?
+    if [ "$rc" = 3 ]; then ok=2; break; fi
+    if [ "$rc" != 0 ]; then ok=0; break; fi
+    jq -c '.skills[]' <<<"$res" >> "$tmp/skills.jsonl"
+    cursor=$(jq -r '.nextCursor // empty' <<<"$res")
+    [ -n "$cursor" ] || break
+  done
+  if [ "$ok" = 0 ]; then echo "skip $server: skills/list failed" >&2; failed=$((failed + 1)); continue; fi
+  echo "$server" >> "$tmp/ok_servers"
+  if [ "$ok" = 2 ]; then echo "$server: no skills support"; continue; fi
+  echo "$server lists $(wc -l < "$tmp/skills.jsonl" | tr -d ' ') skills; writing to $DEST"
+
+  # --- fetch each skill's files, check digests, swap into place --------------
+  while IFS= read -r skill <&3; do
+    name=$(jq -r '.frontmatter.name // empty' <<<"$skill")
+    uri=$(jq -r .uri <<<"$skill")
+    root=${uri%/*}
+    if ! [[ $name =~ ^[A-Za-z0-9._-]+$ ]] || [[ $name == .* ]]; then
+      echo "skip: unsafe skill name '$name' ($uri)" >&2; failed=$((failed + 1)); continue
+    fi
+    printf '%s\t%s\n' "$server" "$name" >> "$tmp/listed"
+    out="$DEST/$name"
+    if [ -e "$out" ]; then
+      if ! cur=$(owner "$out"); then
+        echo "skip $name: $out exists and was not made by this script" >&2; failed=$((failed + 1)); continue
+      fi
+      if [ "$cur" != "$server" ]; then
+        echo "skip $name: already synced from $cur" >&2; failed=$((failed + 1)); continue
+      fi
+    fi
+    if [ "$(cut -f2 "$tmp/listed" | grep -cxF "$name")" -gt 1 ]; then
+      echo "skip $name from $server: another server already provided it this run" >&2; failed=$((failed + 1)); continue
+    fi
+
+    stage="$tmp/stage/$server/$name"; mkdir -p "$stage"
+    # The manifest lists every file; "dynamic" means only SKILL.md is known.
+    jq -c 'if (.resources | type) == "array" then .resources[] else {uri: .uri} end' <<<"$skill" > "$tmp/files"
+    ok=1
+    while IFS= read -r f <&4; do
+      furi=$(jq -r .uri <<<"$f")
+      want=$(jq -r '.digest // empty' <<<"$f")
+      rel=${furi#"$root"/}
+      case $rel in "$furi"|""|/*|*..*) echo "skip $name: file outside the skill: $furi" >&2; ok=0; break ;; esac
+      mkdir -p "$stage/$(dirname "$rel")"
+      content=$(rpc resources/read "$(jq -cn --arg u "$furi" '{uri: $u}')" "$furi") || { ok=0; break; }
+      if jq -e '.contents[0] | has("blob")' >/dev/null <<<"$content"; then
+        jq -r '.contents[0].blob' <<<"$content" | base64 -d > "$stage/$rel"
+      else
+        jq -j '.contents[0].text' <<<"$content" > "$stage/$rel"
+      fi
+      if [ -n "$want" ]; then
+        got="sha256:$(shasum -a 256 "$stage/$rel" | cut -d' ' -f1)"
+        if [ "$got" != "$want" ]; then
+          echo "skip $name: digest mismatch on $rel (want $want, got $got)" >&2; ok=0; break
+        fi
+      fi
+    done 4< "$tmp/files"
+    if [ "$ok" != 1 ]; then failed=$((failed + 1)); continue; fi
+
+    printf '%s\n%s\n' "$server" "$uri" > "$stage/$MARKER"
+    rm -rf "$out"; mv "$stage" "$out"
+    echo "synced $name ($server)"; synced=$((synced + 1))
+  done 3< "$tmp/skills.jsonl"
+done 5< "$tmp/servers"
+unset oauth TOKEN
+
+# --- remove skills a server no longer lists ----------------------------------
+for d in "$DEST"/*/; do
+  cur=$(owner "$d") || continue
+  grep -qxF "$cur" "$tmp/ok_servers" || continue
+  n=$(basename "$d")
+  if ! grep -qxF "$cur"$'\t'"$n" "$tmp/listed"; then rm -rf "$d"; echo "removed $n (no longer listed by $cur)"; fi
+done
+
+echo "done: $synced synced, $failed skipped"
+if [ "$pending" = 0 ]; then mkdir -p "$(dirname "$STAMP")" && date +%F > "$STAMP"; fi
+[ "$failed" -eq 0 ]

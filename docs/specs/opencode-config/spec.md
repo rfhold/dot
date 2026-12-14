@@ -21,7 +21,7 @@ Source repositories retain responsibility for their skills, agent prompts, MCP c
 - Plugins use `Plugin.define` and `setup(ctx)`. Legacy config mutation hooks do not implement the v2 contract.
 - Skills use `ctx.skill.transform` with native skill records, not `config.skills.paths`.
 - Remote MCP entries use `type: remote`, `url`, `disabled`, and the pinned `protocol: 2026-07-28`.
-- Dot acquires `rfhold-skills` and optional private `cfa-skills` through root `package.json` and `bun.lock`.
+- Dot acquires `rfhold-skills` through root `package.json` and `bun.lock`.
 - Native directory adapters expose those package skills without copies of skill content in dot.
 - The rfhold org config declares inline MCP servers and the `re-search` agent until source repositories supply compatible native plugins.
 - This spec does not assert that legacy query, research, service, or superspec plugins support v2 or appear in active configuration.
@@ -36,9 +36,9 @@ The ownership requirements below describe the intended source-repository contrac
 | Nonsecret Bao configuration | [`.config/opencode-bao/config.json`](../../../.config/opencode-bao/config.json) |
 | CLI theme and plugins | [`.config/opencode/cli.json`](../../../.config/opencode/cli.json) |
 | Dot project activation | [`opencode.jsonc`](../../../opencode.jsonc) |
-| Org configuration | [`home/repos/rfhold/opencode.jsonc`](../../../home/repos/rfhold/opencode.jsonc), [`home/repos/cfaintl/opencode.jsonc`](../../../home/repos/cfaintl/opencode.jsonc), [`home/repos/stablekernel/opencode.jsonc`](../../../home/repos/stablekernel/opencode.jsonc) |
+| Org configuration | [`home/repos/rfhold/opencode.jsonc`](../../../home/repos/rfhold/opencode.jsonc), [`home/repos/stablekernel/opencode.jsonc`](../../../home/repos/stablekernel/opencode.jsonc) |
 | Skill package acquisition | [`package.json`](../../../package.json), [`bun.lock`](../../../bun.lock) |
-| Native skill adapters | [rfhold adapter](../../../.config/opencode/providers/rfhold-skills/server.ts), [cfaintl adapter](../../../.config/opencode/providers/cfa-skills/server.ts), [shared loader](../../../.config/opencode/providers/skills.ts) |
+| Native skill adapters | [rfhold adapter](../../../.config/opencode/providers/rfhold-skills/server.ts), [shared loader](../../../.config/opencode/providers/skills.ts) |
 | Org deployment | [`configure.py`](../../../configure.py), `STATIC_ORG_AGENT_DIRS` and `link_config_dir` |
 | Scheduled pin updates | [`scripts/update-opencode-plugin-pins.ts`](../../../scripts/update-opencode-plugin-pins.ts) |
 
@@ -182,7 +182,7 @@ And the plugin MUST NOT be listed globally solely to support dot maintenance
 
 #### Scenario: org-scoped plugin active only in its org
 
-Given a plugin applies to one org (for example cfaintl skills under `~/repos/cfaintl/`)
+Given a plugin applies to one org (for example a plugin used only under `~/repos/rfhold/`)
 When OpenCode is started inside that org directory or a subdirectory
 Then that org's root `opencode.jsonc` `plugins` array MUST declare the plugin
 And the plugin's capabilities MUST be active in that directory
@@ -198,7 +198,7 @@ And its skills MUST NOT be discoverable
 
 #### Scenario: Org discovery does not depend on the attached shell
 
-Given `configure.py` applies org configuration for `rfhold`, `cfaintl`, or `stablekernel`
+Given `configure.py` applies org OpenCode configuration for `rfhold` or `stablekernel`
 When OpenCode discovers an org ancestor
 Then `~/repos/<org>/opencode.jsonc` MUST resolve to `~/dot/home/repos/<org>/opencode.jsonc`
 And the org `.envrc` MUST unset `OPENCODE_CONFIG_DIR` and `OPENCODE_CONFIG`
@@ -293,13 +293,6 @@ Given every supported plugin specifier in dot-owned `opencode.jsonc` files match
 When the scheduled plugin pin updater runs
 Then the system MUST leave the dot tree unchanged
 And the system MUST NOT create an empty commit
-
-#### Scenario: Branch-tracked external dependency stays outside the updater
-
-Given root `package.json` declares optional `cfa-skills` from `git+ssh://git@github.com/cfaintl/skills.git#main`
-When the scheduled plugin pin updater scans dot-owned plugin specifiers
-Then the system MUST leave that dependency and its lockfile unchanged
-And the system MUST NOT convert that dependency to an `opencode/vX.Y.Z` tag reference
 
 #### Scenario: Updater owns all dot plugin config layers
 
@@ -407,15 +400,6 @@ Given `rfhold/skills` retains skills that are not coupled to a single source rep
 When the native `rfhold-skills` adapter loads in the dot project or rfhold org
 Then OpenCode MUST discover those retained skills from the root Bun dependency
 And those skills MUST NOT be duplicated into any org-scoped `.agents/skills/` directory by `configure.py`
-
-#### Scenario: Cfaintl adapter preserves package filters
-
-Given root Bun dependencies supply the private `cfa-skills` package
-When the cfaintl org activates its native directory adapter
-Then `options.configFile` MUST select `~/repos/cfaintl/.agents/cfa-skills.json`
-And the adapter MUST read the filters from that file
-And the adapter MUST honor that file's include and exclude filters
-And a missing package MUST produce an explicit installation error
 
 ### Requirement: Broken Skill Symlinks Removed
 

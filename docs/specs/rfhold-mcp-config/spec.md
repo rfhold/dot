@@ -3,7 +3,7 @@ feature: rfhold-mcp-config
 title: rfhold MCP Configuration
 status: draft
 created: 2026-04-15
-updated: 2026-04-19
+updated: 2026-12-14
 last-change: plugin-based-opencode
 ---
 
@@ -26,7 +26,7 @@ It includes:
 - rfhold-only activation of the `superspec` OpenCode plugin
 - per-org `skills_whitelist` support in `ORG_SKILLS`
 - filtered `.agents/skills/` directories derived from an internal source tree
-- initial skill allowlists for `rfhold` and `cfaintl`
+- initial skill allowlist for `rfhold`
 
 ## Dependencies
 
@@ -36,7 +36,6 @@ It includes:
 
 ## Non-Goals
 
-- changing `cfaintl` org MCP server configuration
 - introducing production MCP endpoints
 - cloning or installing `gitops-query`, `slack-query`, or `grafana-query` locally
 - deleting existing `~/repos/rfhold/waltr-grafana` or `~/repos/rfhold/waltr-gitops` working trees
@@ -148,32 +147,6 @@ Given the current global OpenCode configuration and any non-rfhold org configura
 When `~/.config/opencode/opencode.jsonc` and the non-rfhold org `opencode.jsonc` are inspected
 Then neither file's `plugin` array MUST contain `superspec`
 
-### Requirement: Cfaintl Plugin Skill Filtering
-The system MUST deliver cfaintl skills through the cfaintl skills OpenCode plugin tracking the `main` branch and MUST configure plugin skill filters so the exposed skill set equals the previously approved cfaintl allowlist.
-
-#### Scenario: cfaintl plugin tracks main
-Given the static cfaintl org OpenCode configuration is linked from the dot repository
-When `~/repos/cfaintl/.agents/opencode.jsonc` is inspected
-Then the `plugin` array MUST contain an entry targeting `git+ssh://git@github.com/cfaintl/skills.git#main`
-And that entry MUST NOT use an `opencode/vX.Y.Z` tag reference
-
-#### Scenario: cfaintl include list has exact entries
-Given the static cfaintl org OpenCode plugin configuration is inspected
-When the cfaintl skills plugin include options are read
-Then the include options MUST contain exactly: `cfa-acronyms`, `cfaintl-environment`, `chikin-mcp`, `logql`, `promql`, `pulumi-go`, `traceql`, `brainstorming`, `code-review`, `execution`, `plan-review`, `review-changes`, `using-superspec`, `writing-specs`
-
-#### Scenario: cfaintl plugin exposes only included skills
-Given OpenCode starts inside `~/repos/cfaintl/`
-When the cfaintl skills plugin loads with the configured include options
-Then the allowlisted cfaintl skills MUST be discoverable
-And skills outside the configured include options MUST NOT be discoverable from the cfaintl skills plugin
-
-#### Scenario: cfaintl skills are not materialized by configure.py
-Given `configure.py` runs for org-level AI tool configuration
-When it handles the cfaintl org
-Then it MUST NOT clone `cfaintl/skills` into an org-local `skills-src` directory
-And it MUST NOT materialize `~/repos/cfaintl/.agents/skills/` as a generated whitelist of symlinks
-
 ### Requirement: Org-Level Plugin List
 The system MUST treat the org-level `plugins` list as the exclusive delivery path for rfhold MCP servers and rfhold-scoped skills, MUST store the list in the static rfhold org `opencode.jsonc`, and MUST NOT also emit an inline `mcp` stanza for any server owned by a listed plugin. The static rfhold plugin list MUST contain exactly these plugin identities in this order, each pinned to a current `opencode/vX.Y.Z` release tag: `superspec`, `gitops-query`, `slack-query`, `grafana-query`, `atlassian-query`, `gsuite-query`, `axol-query`, and `homelab`. It MUST NOT contain `cuthulu` or `walter`.
 
@@ -261,14 +234,13 @@ And it MAY print restart guidance after clearing the cache
 
 - external MCP boundary: `https://preview-gitops-query.holdenitdown.net`, `https://preview-slack-query.holdenitdown.net`, and `https://preview-grafana-query.holdenitdown.net`
 - generated config boundary: `~/repos/rfhold/.envrc`, `~/repos/rfhold/.agents/opencode.jsonc`, and `~/repos/rfhold/.agents/.claude.json`
-- org boundary: `rfhold` configuration is isolated from `cfaintl` and any other org-specific AI configuration
+- org boundary: `rfhold` configuration is isolated from any other org-specific AI configuration
 - plugin boundary: the OpenCode plugin merge contract (global `plugin` entries concatenate with org-local `plugin` entries) governs rfhold-only `superspec` activation
 - skill discovery boundary: OpenCode discovers skills from `.agents/skills/<name>/SKILL.md`, including through symlinks
 
 ## Implementation Boundaries
 
 - `ORG_SKILLS["rfhold"]` is the source of truth for the rfhold MCP server list, allowlist, and plugins.
-- `ORG_SKILLS["cfaintl"]` owns the cfaintl allowlist; its MCP server set is unchanged.
 - `MANAGED_APPS` governs only local repo clone and install behavior.
 - The existing `has_tag("skills")` generation flow remains responsible for deriving rfhold AI tool config files and now also owns the curated skills directory and org-level plugin emission.
 - Global `~/.config/opencode/opencode.jsonc` owns only plugins that should apply to all repos; rfhold-specific plugins live under `ORG_SKILLS["rfhold"]["plugins"]`.
@@ -286,5 +258,4 @@ And it MAY print restart guidance after clearing the cache
 ## Open Questions
 
 - Q1: Resolved. `superspec` is also enabled inside the dotfiles repo (`~/dot`) via a project-level `opencode.jsonc` that lists it in `plugin`.
-- Q2: Resolved. `cfaintl` skills clone tracks the `rfh/superspec` branch so the new superspec-style skills are available for the allowlist to activate. `ORG_SKILLS` gains an optional `branch` key consumed by `git.repo`.
 - Q3: Resolved. The curated `.agents/skills/` reconciliation step actively deletes symlinks that are no longer in the allowlist; real directories are left untouched.

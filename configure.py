@@ -1162,6 +1162,7 @@ if has_tag("aur") and pkg_manager == "pacman" and not is_container():
 # -----------------------------------------------------------------------------
 
 STATIC_ORG_AGENT_DIRS = ["rfhold", "cfaintl", "stablekernel"]
+OPENCODE_ORGS = {"rfhold", "stablekernel"}
 
 if has_tag("skills"):
     for org in STATIC_ORG_AGENT_DIRS:
@@ -1176,17 +1177,43 @@ if has_tag("skills"):
         )
 
         link_config_dir(source_dir, org_dir, exclude=["opencode.jsonc"])
-        files.link(
-            name=f"Link OpenCode config for {org}",
-            path=f"{org_dir}/opencode.jsonc",
-            target=f"{source_dir}/opencode.jsonc",
-            force=True,
-            force_backup=True,
-        )
+        if org in OPENCODE_ORGS:
+            files.link(
+                name=f"Link OpenCode config for {org}",
+                path=f"{org_dir}/opencode.jsonc",
+                target=f"{source_dir}/opencode.jsonc",
+                force=True,
+                force_backup=True,
+            )
 
         server.shell(
             name=f"Allow direnv for {org}",
             commands=[f'direnv allow "{envrc_path}"'],
+        )
+
+    if os_name == "Darwin":
+        agent = "dev.rholden.mcp-skills-sync"
+        plist = f"{home}/Library/LaunchAgents/{agent}.plist"
+        domain = "gui/$(id -u)"
+        agent_put = files.put(
+            name="Install MCP skills sync launch agent",
+            src=f"{home}/dot/etc/launchd/{agent}.plist",
+            dest=plist,
+            mode="644",
+        )
+        server.shell(
+            name="Reload MCP skills sync launch agent",
+            commands=[
+                f"launchctl bootout {domain}/{agent} 2>/dev/null || true",
+                f"launchctl bootstrap {domain} {quote(plist)}",
+            ],
+            _if=agent_put.did_change,
+        )
+        server.shell(
+            name="Ensure MCP skills sync launch agent is loaded",
+            commands=[
+                f"launchctl print {domain}/{agent} >/dev/null 2>&1 || launchctl bootstrap {domain} {quote(plist)}"
+            ],
         )
 
 

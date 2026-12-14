@@ -17,9 +17,6 @@
     "ajv-formats": "^3.0.1",
     "jsonc-parser": "^3.3.1"
   },
-  "optionalDependencies": {
-    "cfa-skills": "git+ssh://git@github.com/cfaintl/skills.git#main"
-  },
   "peerDependencies": {
     "typescript": "^5"
   }

@@ -19,9 +19,3 @@
 !/.claude/CLAUDE.md
 !/.claude/settings.json
 /.claude.json*
-
-# Claude config dir for ~/repos/cfaintl (CLAUDE_CONFIG_DIR): track only hand-written config
-/repos/cfaintl/.agents/*
-!/repos/cfaintl/.agents/AGENTS.md
-!/repos/cfaintl/.agents/CLAUDE.md
-!/repos/cfaintl/.agents/settings.json
