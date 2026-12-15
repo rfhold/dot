@@ -2,7 +2,23 @@
   "permissions": {
     "deny": [
       "mcp__claude-artifacts",
-      "mcp__7e206490-ea47-4e80-842a-078b0a7eac14"
+      "mcp__7e206490-ea47-4e80-842a-078b0a7eac14",
+      "ListPlugins",
+      "SearchPlugins",
+      "SuggestPluginInstall",
+      "PublishPlugin",
+      "CronCreate",
+      "CronList",
+      "CronDelete",
+      "ScheduleWakeup",
+      "Monitor",
+      "RemoteTrigger",
+      "McpTaskCheck",
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "DesignSync",
+      "ShareOnboardingGuide"
     ]
   },
   "env": {
