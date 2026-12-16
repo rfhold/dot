@@ -215,6 +215,44 @@
       // plugins/gateway-prefix adds the claude/ prefix the gateway routes on.
     },
     "openai": {
+      "models": {
+        // The gateway needs the codex/ prefix on Daybreak Blue aliases.
+        "gpt-6-sol-daybreak": {
+          "name": "GPT-6 Sol (Daybreak Blue)",
+          "modelID": "codex/gpt-6-sol",
+          "body": {
+            "access_programs": { "cyber": "daybreak_blue" }
+          }
+        },
+        "gpt-6-luna-daybreak": {
+          "name": "GPT-6 Luna (Daybreak Blue)",
+          "modelID": "codex/gpt-6-luna",
+          "body": {
+            "access_programs": { "cyber": "daybreak_blue" }
+          }
+        },
+        "gpt-5.6-sol-daybreak": {
+          "name": "GPT-5.6 Sol (Daybreak Blue)",
+          "modelID": "codex/gpt-5.6-sol",
+          "body": {
+            "access_programs": { "cyber": "daybreak_blue" }
+          }
+        },
+        "gpt-5.6-terra-daybreak": {
+          "name": "GPT-5.6 Terra (Daybreak Blue)",
+          "modelID": "codex/gpt-5.6-terra",
+          "body": {
+            "access_programs": { "cyber": "daybreak_blue" }
+          }
+        },
+        "gpt-5.6-luna-daybreak": {
+          "name": "GPT-5.6 Luna (Daybreak Blue)",
+          "modelID": "codex/gpt-5.6-luna",
+          "body": {
+            "access_programs": { "cyber": "daybreak_blue" }
+          }
+        }
+      },
       "settings": {
         "apiKey": "unused",
         "baseURL": "https://agent-gateway.holdenitdown.net/v1",
