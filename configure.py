@@ -13,7 +13,7 @@ from pyinfra.operations import (
     server,
     cargo,
 )
-from pyinfra.facts.brew import BrewCasks
+from pyinfra.facts.brew import BrewCasks, BrewPackages
 from pyinfra.facts.files import FindFiles, FindDirectories, File, Link
 from pyinfra.facts.deb import DebPackages
 from pyinfra.facts.pacman import PacmanPackages
@@ -198,6 +198,7 @@ CASKS = [
     "obsidian",
     "linearmouse",
     "bitwarden",
+    "stats",
 ]
 
 BREW_TAPS = {
@@ -321,6 +322,28 @@ def link_config_dir(source, target, exclude=None):
             f"{target}/{sub_dst}",
             exclude=sub_excludes,
         )
+
+
+def install_launch_agent(name: str, label: str) -> None:
+    plist = f"{home}/Library/LaunchAgents/{label}.plist"
+    domain = "gui/$(id -u)"
+    service = f"{domain}/{label}"
+    bootstrap = f"launchctl bootstrap {domain} {quote(plist)}"
+    agent_put = files.put(
+        name=f"Install {name} LaunchAgent",
+        src=f"{home}/dot/etc/launchd/{label}.plist",
+        dest=plist,
+        mode="644",
+    )
+    server.shell(
+        name=f"Reload {name} LaunchAgent",
+        commands=[f"launchctl bootout {service} 2>/dev/null || true", bootstrap],
+        _if=agent_put.did_change,
+    )
+    server.shell(
+        name=f"Ensure {name} LaunchAgent is loaded",
+        commands=[f"launchctl print {service} >/dev/null 2>&1 || {bootstrap}"],
+    )
 
 
 def install_packages(name, key, present=True):
@@ -1039,6 +1062,37 @@ if has_tag("bun"):
         trust=True,
     )
 
+if has_tag("agento11y") and pkg_manager == "brew":
+    brew.tap(name="Add Grafana Homebrew tap", src="grafana/grafana")
+    server.shell(
+        name="Trust the Agento11y Homebrew formula",
+        commands=[
+            "if brew command trust >/dev/null 2>&1; then brew trust --formula grafana/grafana/agento11y; fi"
+        ],
+    )
+    if "agento11y" not in host.get_fact(BrewPackages):
+        brew.packages(name="Install Agento11y", packages=["grafana/grafana/agento11y"])
+    brew.casks(name="Install Claude Code", casks=["claude-code"])
+
+    agento11y_dir = f"{home}/.config/agento11y"
+    files.directory(name="Create private Agento11y config directory", path=agento11y_dir, mode="700")
+    for filename in ("config.env", "forwarding.toml"):
+        files.put(
+            name=f"Install Agento11y {filename}",
+            src=f"{home}/dot/etc/agento11y/{filename}",
+            dest=f"{agento11y_dir}/{filename}",
+            mode="600",
+        )
+
+    install_launch_agent("Agento11y", "dev.rholden.agento11y")
+    server.shell(
+        name="Install Agento11y plugin for Claude Code",
+        commands=[
+            "claude plugin marketplace --help >/dev/null 2>&1 || brew upgrade --cask claude-code",
+            "agento11y claude install --json",
+        ],
+    )
+
 # -----------------------------------------------------------------------------
 # Cargo packages (installed via cargo for consistency across all platforms)
 # -----------------------------------------------------------------------------
@@ -1192,29 +1246,7 @@ if has_tag("skills"):
         )
 
     if os_name == "Darwin":
-        agent = "dev.rholden.mcp-skills-sync"
-        plist = f"{home}/Library/LaunchAgents/{agent}.plist"
-        domain = "gui/$(id -u)"
-        agent_put = files.put(
-            name="Install MCP skills sync launch agent",
-            src=f"{home}/dot/etc/launchd/{agent}.plist",
-            dest=plist,
-            mode="644",
-        )
-        server.shell(
-            name="Reload MCP skills sync launch agent",
-            commands=[
-                f"launchctl bootout {domain}/{agent} 2>/dev/null || true",
-                f"launchctl bootstrap {domain} {quote(plist)}",
-            ],
-            _if=agent_put.did_change,
-        )
-        server.shell(
-            name="Ensure MCP skills sync launch agent is loaded",
-            commands=[
-                f"launchctl print {domain}/{agent} >/dev/null 2>&1 || launchctl bootstrap {domain} {quote(plist)}"
-            ],
-        )
+        install_launch_agent("MCP skills sync", "dev.rholden.mcp-skills-sync")
 
 
 # -----------------------------------------------------------------------------

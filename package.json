@@ -8,7 +8,7 @@
   "dependencies": {
     "@opencode/client": "2.0.31",
     "@opencode/plugin": "2.0.31",
-    "rfhold-skills": "git+ssh://git@git.holdenitdown.net/rfhold/skills.git#opencode/v1.2.8",
+    "rfhold-skills": "git+ssh://git@git.holdenitdown.net/rfhold/skills.git#opencode/v1.3.0",
     "playwright": "^1.58.2"
   },
   "devDependencies": {

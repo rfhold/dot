@@ -24,6 +24,17 @@
   "env": {
     "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
   },
+  "enabledPlugins": {
+    "agento11y-claude-code@agento11y": true
+  },
+  "extraKnownMarketplaces": {
+    "agento11y": {
+      "source": {
+        "source": "github",
+        "repo": "grafana/agento11y"
+      }
+    }
+  },
   "autoMemoryEnabled": false,
   "enableWorkflows": false,
   "outputStyle": "Concise",

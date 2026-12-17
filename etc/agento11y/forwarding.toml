@@ -1,0 +1,3 @@
+[[destinations]]
+name = "pantheon"
+otlp_endpoint = "https://telemetry.holdenitdown.net:4318"
