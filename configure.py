@@ -1055,7 +1055,7 @@ if has_tag("bun"):
     bun.packages(
         name="Install global Bun packages",
         packages=[
-            "@opencode/cli@2.3.2",
+            "@opencode/cli",
         ],
         present=True,
         update=upgrade_mode or legacy_opencode,
