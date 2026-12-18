@@ -220,6 +220,7 @@
         "gpt-6-sol-daybreak": {
           "name": "GPT-6 Sol (Daybreak Blue)",
           "modelID": "codex/gpt-6-sol",
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 },
           "body": {
             "access_programs": { "cyber": "daybreak_blue" }
           }
@@ -227,6 +228,7 @@
         "gpt-6-luna-daybreak": {
           "name": "GPT-6 Luna (Daybreak Blue)",
           "modelID": "codex/gpt-6-luna",
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 },
           "body": {
             "access_programs": { "cyber": "daybreak_blue" }
           }
@@ -234,6 +236,7 @@
         "gpt-5.6-sol-daybreak": {
           "name": "GPT-5.6 Sol (Daybreak Blue)",
           "modelID": "codex/gpt-5.6-sol",
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 },
           "body": {
             "access_programs": { "cyber": "daybreak_blue" }
           }
@@ -241,6 +244,7 @@
         "gpt-5.6-terra-daybreak": {
           "name": "GPT-5.6 Terra (Daybreak Blue)",
           "modelID": "codex/gpt-5.6-terra",
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 },
           "body": {
             "access_programs": { "cyber": "daybreak_blue" }
           }
@@ -248,6 +252,7 @@
         "gpt-5.6-luna-daybreak": {
           "name": "GPT-5.6 Luna (Daybreak Blue)",
           "modelID": "codex/gpt-5.6-luna",
+          "limit": { "context": 1050000, "input": 922000, "output": 128000 },
           "body": {
             "access_programs": { "cyber": "daybreak_blue" }
           }
