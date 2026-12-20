@@ -47,7 +47,7 @@ test("selects the current request provider, including switches in one session", 
     expect(added.text).toContain(provider === "openai" ? "openai/gpt-6.1-terra" : "anthropic/claude-sonnet-5-5")
     if (provider === "openai") {
       expect(added.text).toContain("openai/gpt-6.2-sol")
-      expect(added.text).toContain("openai/gpt-6.2-astra")
+      expect(added.text).toContain("openai/gpt-6.3-astra")
     }
     expect(added.text).not.toContain(provider === "openai" ? "anthropic/" : "openai/")
     apply(request)
@@ -63,6 +63,9 @@ test("Bifrost providers receive guidance naming their own models", async () => {
     const added = request.system[1]!
     if (added.type !== "text") throw new Error("Expected text")
     expect(added.text).toContain(`${provider}/`)
+    if (provider === "bifrost-openai") {
+      expect(added.text).toContain("bifrost-openai/gpt-6.3-astra")
+    }
     expect(added.text).not.toContain(other!)
     expect(added.text).not.toMatch(/(^|\s)(openai|anthropic)\//)
   }
