@@ -265,6 +265,25 @@
       }
       // plugins/gateway-prefix adds the codex/ prefix the gateway routes on.
     },
+    // Bifrost through the gateway; canonical keeps the native Anthropic/OpenAI transport and prompts.
+    // plugins/bifrost-models fills both model lists from the gateway's /bifrost/v1/models route and sets the Bifrost upstream IDs.
+    "bifrost-anthropic": {
+      "name": "Bifrost Anthropic",
+      "canonical": "anthropic",
+      "settings": {
+        "apiKey": "unused",
+        "baseURL": "https://agent-gateway.holdenitdown.net/v1"
+      }
+    },
+    "bifrost-openai": {
+      "name": "Bifrost OpenAI",
+      "canonical": "openai",
+      "settings": {
+        "apiKey": "unused",
+        "baseURL": "https://agent-gateway.holdenitdown.net/v1",
+        "transport": "http"
+      }
+    },
     "homelab": {
       "name": "Homelab",
       "models": {

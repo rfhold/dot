@@ -55,6 +55,19 @@ test("selects the current request provider, including switches in one session", 
   }
 })
 
+test("Bifrost providers receive guidance naming their own models", async () => {
+  const apply = await hook()
+  for (const [provider, other] of [["bifrost-openai", "bifrost-anthropic/"], ["bifrost-anthropic", "bifrost-openai/"]]) {
+    const request = event(provider!)
+    apply(request)
+    const added = request.system[1]!
+    if (added.type !== "text") throw new Error("Expected text")
+    expect(added.text).toContain(`${provider}/`)
+    expect(added.text).not.toContain(other!)
+    expect(added.text).not.toMatch(/(^|\s)(openai|anthropic)\//)
+  }
+})
+
 test("unsupported providers receive no guidance or other changes", async () => {
   const apply = await hook()
   for (const provider of ["homelab", "bifrost", "OpenAI", "toString", "__proto__", ""]) {

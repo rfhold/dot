@@ -13,6 +13,14 @@ const profiles: Record<string, string | undefined> = {
 - anthropic/claude-sonnet-5-5: routine work.
 - anthropic/claude-opus-5-5: complex work.
 - anthropic/claude-fable-5-2: an explicitly requested alternative or task-specific user preference; never an automatic upgrade.`,
+  "bifrost-openai": `Bifrost OpenAI preferences:
+- bifrost-openai/gpt-6.1-terra: bounded exploration and simple edits.
+- bifrost-openai/gpt-6.2-sol: multi-file work, debugging, and repository reviews.
+- bifrost-openai/gpt-6.2-astra: difficult architecture, persistent failures, and consequential reviews.`,
+  "bifrost-anthropic": `Bifrost Anthropic preferences:
+- bifrost-anthropic/claude-sonnet-5-5: routine work.
+- bifrost-anthropic/claude-opus-5-5: complex work.
+- bifrost-anthropic/claude-fable-5-2: an explicitly requested alternative or task-specific user preference; never an automatic upgrade.`,
 }
 
 export function guidance(providerID: string): string | undefined {

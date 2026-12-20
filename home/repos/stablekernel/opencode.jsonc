@@ -31,7 +31,6 @@
     }
   },
   "plugins": [
-    "@stablekernel/opencode-bifrost@0.8.0",
     "@tarquinen/opencode-dcp@3.2.0",
     {
       "package": "github:nolnoch/grayboard#v2.4.2::path:adapters/opencode-v2"

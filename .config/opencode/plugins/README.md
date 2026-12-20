@@ -8,10 +8,9 @@ OpenCode watches global plugin files; activation permits writes to the gateway's
 
 ## Repository gateway keys
 
-The plugin shares one repository key across the `homelab`, `openai`, `bifrost`, and `anthropic` provider IDs.
+The plugin shares one repository key across the `homelab`, `openai`, `anthropic`, `bifrost-anthropic`, and `bifrost-openai` provider IDs.
 It does not add providers or change provider configuration.
-The current configuration defines `homelab` and points the built-in `openai` and `anthropic` providers at the gateway.
-It does not define `bifrost`.
+The current configuration defines `homelab`, points the built-in `openai` and `anthropic` providers at the gateway, and defines `bifrost-anthropic` and `bifrost-openai` as gateway copies of those built-ins (`canonical`) whose model IDs route to the gateway's Bifrost providers.
 
 The plugin uses `http.request` and `experimental.ws.handshake` hooks for every request kind:
 `primary`, `title`, `compaction`, and session `generate`.
@@ -68,7 +67,7 @@ The plugin attaches credentials only when the initial URL matches `https://agent
 - `/v1/messages`
 - `/v1/messages/count_tokens`
 
-The provider ID must also match the four-ID allowlist.
+The provider ID must also match the five-ID allowlist.
 Headers use the repository key only in `Authorization: Bearer`.
 The plugin removes `x-api-key` and `api-key`, and preserves unrelated headers.
 Agentgateway's default policy reads bearer authorization and removes that header after successful key validation.
@@ -106,9 +105,8 @@ Those events require explicit cache repair; the plugin does not rotate keys auto
 The private-LAN self-service config API remains open by explicit user choice.
 This plugin supplies attribution, not authentication hardening, budgets, or access control.
 Gateway bootstrap must enable hybrid storage and `llm.policies.apiKey` before registration succeeds.
-The current legacy `bifrost/*` routes do not inherit database keys from `llm.policies.apiKey.keys`.
-The `bifrost` provider hook supports the same gateway destination, but legacy `bifrost/*` traffic lacks attribution under the current gateway contract.
-This plugin does not convert those routes or duplicate their policy lifecycle.
+Bifrost is a first-class gateway provider (`bifrost/*`, `bifrost-anthropic/*`) that holds its own upstream virtual key.
+Repository keys therefore attribute Bifrost traffic like any other first-class model; the key never reaches Bifrost.
 Live HTTP, WebSocket, propagation, and Analytics Group behavior require separate authorized runtime verification.
 
 ## Local tests
@@ -155,6 +153,21 @@ Other providers stay unchanged.
 
 ```sh
 bun test ./.config/opencode/plugins/gateway-prefix
+```
+
+## Bifrost models
+
+`bifrost-models/index.ts` fills the `bifrost-anthropic` and `bifrost-openai` model lists, so the config declares only the providers.
+
+- It lists what Bifrost serves from the gateway's `GET /bifrost/v1/models` route, which uses the gateway-held Bifrost key, so no CLI or local key is needed.
+- Claude IDs come from `anthropic/<id>` entries and GPT IDs from `bedrock/openai.<id>` entries.
+- Each served model that matches a built-in `anthropic` or `openai` catalog model is copied with its limits, variants, and prompts intact.
+- Upstream IDs become `bifrost-anthropic/<id>` or `bifrost/bedrock/openai.<id>`, which the gateway routes to Bifrost.
+- Catalog aliases such as `-fast` siblings are skipped.
+- The last successful listing per wire is cached at `$XDG_STATE_HOME/opencode/bifrost-models.json` and used when the gateway is unreachable.
+
+```sh
+bun test ./.config/opencode/plugins/bifrost-models
 ```
 
 ## Fast mode
