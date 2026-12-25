@@ -181,6 +181,10 @@ PACKAGES = {
         "pacman": ["docker", "docker-buildx", "docker-compose", "kubectl"],
         "apt": [],  # Added via add_apt_repo() below
     },
+    # Hex pastes with these, and ask-agent falls back to notify-send
+    "agent": {
+        "pacman": ["wl-clipboard", "wtype", "libnotify"],
+    },
     "repository": {
         "apt": ["computer-use"],
         "pacman": ["computer-use"],
@@ -1060,6 +1064,17 @@ if has_tag("bun"):
         present=True,
         update=upgrade_mode or legacy_opencode,
         trust=True,
+    )
+
+# -----------------------------------------------------------------------------
+# Desktop agent: Hex, its OpenCode config, and a key to prompt it (see agent/)
+# -----------------------------------------------------------------------------
+
+if has_tag("agent") and pkg_manager == "pacman" and host.get_fact(Which, command="niri"):
+    install_packages("Install desktop agent packages", "agent")
+    server.shell(
+        name="Set up the desktop agent",
+        commands=[f"{home}/dot/bin/setup-agent desktop"],
     )
 
 if has_tag("agento11y") and pkg_manager == "brew":

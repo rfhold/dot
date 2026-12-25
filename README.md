@@ -98,6 +98,21 @@ All tools come pre-configured through the linked configuration directories:
 - **Git**: Version control settings
 - **And more**: All configurations are automatically linked and ready to use
 
+## Voice Agent
+
+On a Linux machine running Niri, `bin/setup-agent desktop` (the `agent` tag of `configure.py`) installs [Hex](https://anoma.ly/hex) and OpenCode, and binds a key to `bin/ask-agent`:
+
+| Key | What it does |
+|---|---|
+| Mod+A | Start talking; press again to send. While the agent works, stops it |
+| Mod+Shift+A | Start a new conversation |
+
+`ask-agent "some text"` sends text instead of speech. Speech is transcribed on the machine. Answers show on [Tivi](https://git.holdenitdown.net/rfhold/tivi)'s overlay, or as a notification without it.
+
+The agent works in `~/agent` with `agent/desktop/opencode.jsonc` on top of the normal OpenCode config. Commands that would ask for approval are refused, because nobody is there to answer. It keeps your preferences in `~/agent/AGENTS.md` and routines in `~/agent/.opencode/skills`; setup never replaces those.
+
+`setup-agent tv` is for a TV that only needs this part. Its agent, in `agent/tv`, can use the screen and its own notes, with no shell. Run it as the user that owns the TV session, with this repository at `~/dot`.
+
 ## Additional Tools
 
 This dotfiles system includes several custom utilities for configuration and environment management:

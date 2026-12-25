@@ -1,0 +1,4 @@
+binds {
+    Mod+A repeat=false hotkey-overlay-title="Talk to the agent" { spawn-sh "exec ~/dot/bin/ask-agent"; }
+    Mod+Shift+A repeat=false hotkey-overlay-title="New agent conversation" { spawn-sh "exec ~/dot/bin/ask-agent --new"; }
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Set up the agent this machine's owner can talk to: Hex, OpenCode and their config.
+# Needs no root, so it also works for the TV's own user. Safe to run again.
+set -euo pipefail
+
+profile=${1:-}
+case "$profile" in
+    desktop|tv) ;;
+    *) echo "usage: setup-agent desktop|tv" >&2; exit 1 ;;
+esac
+dot=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+[[ "$dot" == "$HOME/dot" ]] || { echo "setup-agent: the config expects this repo at ~/dot" >&2; exit 1; }
+export PATH="$HOME/.bun/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
+model=parakeet_unified_en
+
+link() {
+    [[ "$(readlink "$2" || true)" == "$1" ]] && return
+    mkdir -p "$(dirname "$2")"
+    if [[ -e "$2" && ! -L "$2" ]]; then
+        mv "$2" "$2.before-dot"
+    fi
+    ln -sfn "$1" "$2"
+    echo "Linked $2"
+}
+
+install_from() {
+    local script
+    script=$(mktemp)
+    curl -fsSL --proto '=https' --max-time 60 "$1" -o "$script"
+    "$2" "$script"
+    rm -f "$script"
+}
+
+command -v hex >/dev/null || install_from https://anoma.ly/hex/files/install-linux.sh sh
+command -v opencode >/dev/null || install_from https://opencode.ai/v2/install bash
+
+# It exits 0 for a missing model too.
+if [[ "$(hex model status "$model")" != installed* ]]; then
+    hex model install "$model"
+fi
+
+# The agent writes to these itself, so never replace them.
+mkdir -p "$HOME/agent/.opencode/skills"
+[[ -e "$HOME/agent/AGENTS.md" ]] || printf '# What this person has asked for\n' >"$HOME/agent/AGENTS.md"
+
+case "$profile" in
+    tv)
+        # The whole config: this agent gets nothing beyond the screen and its own notes.
+        link "$dot/agent/tv/opencode.jsonc" "$HOME/.config/opencode/opencode.jsonc"
+        link "$dot/agent/tv/computer-use.service" "$HOME/.config/systemd/user/computer-use.service"
+        systemctl --user daemon-reload
+        ;;
+    desktop)
+        link "$dot/agent/desktop/opencode.jsonc" "$HOME/agent/opencode.jsonc"
+        niri="$HOME/.config/niri/config.kdl"
+        if [[ -f "$niri" ]]; then
+            link "$dot/agent/desktop/niri.kdl" "$HOME/.config/niri/agent.kdl"
+            grep -qF 'include "./agent.kdl"' "$niri" || printf 'include "./agent.kdl"\n' >>"$niri"
+        fi
+        if [[ -f "$HOME/.config/systemd/user/hex.service" ]] && ! systemctl --user is-active -q hex.service; then
+            systemctl --user enable hex.service
+            systemctl --user start hex.service || echo "Hex starts at the next login."
+        fi
+        ;;
+esac
+echo "The $profile agent is ready."
