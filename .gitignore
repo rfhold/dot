@@ -27,6 +27,8 @@ home/.gnupg/gpg-agent.log
 .config/opencode/service.json
 .config/opencode/dcp-prompts/defaults/
 .config/systemd/user/default.target.wants/
+.config/systemd/user/graphical-session.target.wants/
+.config/systemd/user/hex.service
 pyinfra-debug.log
 docs/plans/
 .claude/settings.local.json
