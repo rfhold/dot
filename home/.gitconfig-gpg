@@ -5,6 +5,5 @@
 [tag]
 	gpgSign = true
 [user]
+	# git-gpg replaces this with the machine's own key when the hardware key is away.
 	signingkey = A33869EE3103EC567EF5FC528D37CEAFACDCC958
-[gpg]
-	program = gpg

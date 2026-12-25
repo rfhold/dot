@@ -23,6 +23,16 @@ else
     PINENTRY="$(command -v pinentry-auto 2>/dev/null || echo "pinentry-auto")"
 fi
 
+# A machine's own key asks for its passphrase once per working day. The hardware
+# key does not depend on this, since the card remembers its PIN itself.
+if "$SCRIPT_DIR/signing-key" --local >/dev/null; then
+    TTL=36000
+    MAX_TTL=36000
+else
+    TTL=60
+    MAX_TTL=120
+fi
+
 # Generate the expected config content
 generate_config() {
     cat << EOF
@@ -31,8 +41,10 @@ generate_config() {
 pinentry-program $PINENTRY
 enable-ssh-support
 ttyname \$GPG_TTY
-default-cache-ttl 60
-max-cache-ttl 120
+default-cache-ttl $TTL
+max-cache-ttl $MAX_TTL
+default-cache-ttl-ssh $TTL
+max-cache-ttl-ssh $MAX_TTL
 use-standard-socket
 
 # Logging

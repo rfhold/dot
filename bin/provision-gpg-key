@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Makes this machine's own GPG key, for signing commits and for SSH, and prints
+# what to add to Forgejo and GitHub. GPG asks for the passphrase.
+#
+# Usage:
+#   provision-gpg-key         # Make the key, or show the one there is
+#   provision-gpg-key --show  # Only show it
+
+set -euo pipefail
+
+BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/dot"
+NAME="$(git config user.name) ($(uname -n | cut -d. -f1)) <$(git config user.email)>"
+
+if ! key=$("$BIN/signing-key" --local); then
+    [[ "${1:-}" != "--show" ]] || { echo "This machine has no key of its own." >&2; exit 1; }
+    status=$(mktemp)
+    trap 'rm -f "$status"' EXIT
+    gpg --status-file "$status" --quick-generate-key "$NAME" ed25519 sign never
+    key=$(awk '$2 == "KEY_CREATED" { print $4 }' "$status")
+    mkdir -p "$STATE"
+    echo "$key" > "$STATE/gpg-key"
+fi
+
+ssh_grip() {
+    gpg --batch --with-colons --with-keygrip --list-secret-keys "$key" |
+        awk -F: '$1 == "ssb" { auth = $12 ~ /a/ } $1 == "grp" && auth { print $10; exit }'
+}
+grip=$(ssh_grip)
+if [[ -z "$grip" ]]; then
+    gpg --quick-add-key "$key" ed25519 auth never
+    grip=$(ssh_grip)
+fi
+# Kept with the private key, unlike sshcontrol, which the dotfiles share.
+gpg-connect-agent "KEYATTR $grip Use-for-ssh: true" /bye >/dev/null
+
+"$BIN/setup-git-signing" >/dev/null
+"$BIN/setup-gpg-agent" >/dev/null
+
+echo
+echo "GPG key, for verified commits:"
+echo "  https://git.holdenitdown.net/user/settings/keys"
+echo "  https://github.com/settings/gpg/new"
+gpg --armor --export "$key"
+echo
+echo "SSH key, for pushing. On GitHub it also lets this machine log in to every"
+echo "machine whose authorized_keys come from https://github.com/rfhold.keys:"
+echo "  https://github.com/settings/ssh/new"
+gpg --export-ssh-key "$key"

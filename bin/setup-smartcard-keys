@@ -25,25 +25,19 @@ has_smartcard() {
 
 # Check if GPG key from smartcard is already imported
 gpg_key_imported() {
-    # Check if any secret key exists (smartcard creates shadow keys)
-    gpg --list-secret-keys --with-colons 2>/dev/null | grep -q "^sec"
+    # Reading the card creates shadow keys
+    gpg --list-secret-keys --with-colons 2>/dev/null | grep -q "A33869EE3103EC567EF5FC528D37CEAFACDCC958"
 }
 
-# Fetch GPG public key from smartcard
-fetch_gpg_key_from_card() {
-    echo "[setup-smartcard-keys] Fetching GPG key from smartcard..."
-    # Use gpg --card-edit in batch mode
-    gpg --command-fd 0 --status-fd 2 --card-edit <<EOF
-fetch
-quit
-EOF
-    echo "[setup-smartcard-keys] GPG key fetched successfully"
+# The card holds only the private halves; the public key comes from this repo.
+import_hardware_key() {
+    gpg --batch --import "$(dirname "${BASH_SOURCE[0]}")/../etc/gnupg/hardware-key.asc"
 }
 
 # Check if host is already in known_hosts
 host_in_known_hosts() {
     local host="$1"
-    [[ -f "$KNOWN_HOSTS" ]] && grep -q "^$host" "$KNOWN_HOSTS" 2>/dev/null
+    [[ -f "$KNOWN_HOSTS" ]] && ssh-keygen -F "$host" -f "$KNOWN_HOSTS" >/dev/null 2>&1
 }
 
 # Add host to known_hosts
@@ -104,7 +98,7 @@ setup_ssh_known_hosts
 # Fetch GPG key from smartcard if present
 if has_smartcard; then
     if ! gpg_key_imported; then
-        fetch_gpg_key_from_card
+        import_hardware_key
         # Run card-status to create shadow keys (may be needed for some cards)
         gpg --card-status >/dev/null 2>&1 || true
     else

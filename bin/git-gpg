@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Git's gpg.program: picks the signing key when it signs, so plugging in or
+# removing the hardware key needs no configuration change.
+
+set -euo pipefail
+
+args=("$@")
+for i in "${!args[@]}"; do
+    # Git signs with "-bsau <key>".
+    if [[ "${args[i]}" == "-bsau" ]]; then
+        if ! key=$("$(dirname "${BASH_SOURCE[0]}")/signing-key"); then
+            echo "git-gpg: plug in the hardware key, or run ~/dot/bin/provision-gpg-key" >&2
+            exit 1
+        fi
+        args[i + 1]="$key"
+        break
+    fi
+done
+exec gpg "${args[@]}"

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Prints the GPG key to sign with: the hardware key while it is plugged in,
+# otherwise the key that provision-gpg-key made for this machine.
+#
+# Usage:
+#   signing-key          # The key to sign with now; exit 1 if there is none
+#   signing-key --any    # Exit 0 if this machine has ever had a key to sign with
+#   signing-key --local  # This machine's own key; exit 1 if there is none
+
+set -euo pipefail
+
+HARDWARE_KEY="A33869EE3103EC567EF5FC528D37CEAFACDCC958"
+LOCAL_KEY_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/dot/gpg-key"
+
+has_secret() {
+    gpg --batch --list-secret-keys "$1" >/dev/null 2>&1
+}
+
+local_key() {
+    local key
+    key=$(cat "$LOCAL_KEY_FILE" 2>/dev/null) || return 1
+    [[ "$key" =~ ^[0-9A-F]{40}$ ]] && has_secret "$key" && echo "$key"
+}
+
+hardware_plugged_in() {
+    gpg-connect-agent "SCD SERIALNO" "SCD GETATTR KEY-FPR" /bye 2>/dev/null |
+        grep -q "^S KEY-FPR 1 $HARDWARE_KEY"
+}
+
+command -v gpg >/dev/null || exit 1
+case "${1:-}" in
+    --local) local_key ;;
+    --any) local_key >/dev/null || has_secret "$HARDWARE_KEY" ;;
+    "")
+        if hardware_plugged_in; then
+            # Reading the card is what tells a new machine that it holds the key.
+            has_secret "$HARDWARE_KEY" || gpg --batch --card-status >/dev/null 2>&1 || true
+            if has_secret "$HARDWARE_KEY"; then
+                echo "$HARDWARE_KEY"
+                exit
+            fi
+        fi
+        local_key
+        ;;
+    *) echo "usage: signing-key [--any | --local]" >&2; exit 2 ;;
+esac
