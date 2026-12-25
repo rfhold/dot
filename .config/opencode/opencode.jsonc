@@ -49,6 +49,12 @@
         "url": "https://grayboard.nolnoch.com/mcp",
         "pool": true
       },
+      "thinktank": {
+        "type": "remote",
+        "url": "https://thinktank.beamspeak.io/mcp",
+        "protocol": "2026-07-28",
+        "pool": true
+      },
       "playwright": {
         "type": "local",
         "command": [
