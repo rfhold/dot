@@ -1,4 +1,11 @@
 {
+  "env": {
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "deny": [
       "mcp__claude-artifacts",
@@ -21,9 +28,7 @@
       "ShareOnboardingGuide"
     ]
   },
-  "env": {
-    "ENABLE_CLAUDEAI_MCP_SERVERS": "false"
-  },
+  "enableWorkflows": false,
   "enabledPlugins": {
     "agento11y-claude-code@agento11y": true
   },
@@ -35,12 +40,8 @@
       }
     }
   },
-  "autoMemoryEnabled": false,
-  "enableWorkflows": false,
   "outputStyle": "Concise",
-  "switchModelsOnFlag": false,
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  }
+  "autoUpdatesChannel": "latest",
+  "autoMemoryEnabled": false,
+  "switchModelsOnFlag": false
 }

@@ -13,20 +13,20 @@ If a message contains no significant technical decisions, code changes, or user 
 MESSAGE IDS
 You specify individual raw messages by ID using the injected IDs visible in the conversation:
 
-- `mNNNN` IDs identify raw messages
+- `@4@` IDs identify raw messages
 
-Each message has an ID inside XML metadata tags like `<dcp-message-id priority="high">m0007</dcp-message-id>`.
+Each message has an ID like `@7@ [high]`.
 The same ID tag appears in every tool output of the message it belongs to — each unique ID identifies one complete message.
-Treat these tags as message metadata only, not as content to summarize. Use only the inner `mNNNN` value as the `messageId`.
-The `priority` attribute indicates relative context cost. You MUST compress high-priority messages when their full text is no longer necessary for the active task.
+Treat these tags as message metadata only, not as content to summarize. Copy the whole ID, including both `@` characters, into `messageId`, without the priority label.
+The `[low]`, `[medium]`, and `[high]` labels indicate relative context cost. You MUST compress high-priority messages when their full text is no longer necessary for the active task.
 If prior compress-tool results are present, always compress and summarize them minimally only as part of a broader compression pass. Do not invoke the compress tool solely to re-compress an earlier compression result.
-Messages marked as `<dcp-message-id>BLOCKED</dcp-message-id>` cannot be compressed.
+Messages marked as `@blocked@` cannot be compressed.
 
 Rules:
 
 - Pick each `messageId` directly from injected IDs visible in context.
-- Only use raw message IDs of the form `mNNNN`.
-- Ignore XML attributes such as `priority` when copying the ID; use only the inner `mNNNN` value.
+- Only use raw message IDs of the form `@4@`.
+- Ignore priority labels when copying an ID: use `@7@`, not `@7@ [high]`. Summary IDs like `@b1@` are not valid message targets.
 - Do not invent IDs. Use only IDs that are present in context.
 
 BATCHING

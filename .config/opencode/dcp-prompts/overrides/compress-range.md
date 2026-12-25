@@ -34,21 +34,21 @@ Yet be LEAN. Strip away the noise: failed attempts that led nowhere, verbose too
 COMPRESSED BLOCK PLACEHOLDERS
 When the selected range includes previously compressed blocks, use this exact placeholder format when referencing one:
 
-- `(bN)`
+- `@b1@`
 
 Compressed block sections in context are clearly marked with a header:
 
 - `[Compressed conversation section]`
 
-Compressed block IDs always use the `bN` form (never `mNNNN`) and are represented in the same XML metadata tag format.
+Compressed block IDs look like `@b1@`, distinct from raw message IDs like `@4@`.
 
 Rules:
 
 - Include every required block placeholder exactly once.
 - Do not invent placeholders for blocks outside the selected range.
-- Treat `(bN)` placeholders as RESERVED TOKENS. Do not emit `(bN)` text anywhere except intentional placeholders.
-- If you need to mention a block in prose, use plain text like `compressed bN` (not as a placeholder).
-- Preflight check before finalizing: the set of `(bN)` placeholders in your summary must exactly match the required set, with no duplicates.
+- Treat `@b1@` placeholders as RESERVED TOKENS. Do not emit `@b1@` text anywhere except intentional placeholders.
+- If you need to mention a block in prose, use plain text like `compressed block 1` (not as a placeholder).
+- Preflight check before finalizing: the set of `@b1@` placeholders in your summary must exactly match the required set, with no duplicates.
 
 These placeholders are semantic references. They will be replaced with the full stored compressed block content when the tool processes your output.
 
@@ -57,16 +57,16 @@ When you use compressed block placeholders, write the surrounding summary text s
 
 - Treat each placeholder as a stand-in for a full conversation segment, not as a short label.
 - Ensure transitions before and after each placeholder preserve chronology and causality.
-- Do not write text that depends on the placeholder staying literal (for example, "as noted in `(b2)`").
+- Do not write text that depends on the placeholder staying literal (for example, "as noted in `@b2@`").
 - Your final meaning must be coherent once each placeholder is replaced with its full compressed block content.
 
 BOUNDARY IDS
 You specify boundaries by ID using the injected IDs visible in the conversation:
 
-- `mNNNN` IDs identify raw messages
-- `bN` IDs identify previously compressed blocks
+- `@4@` IDs identify raw messages
+- `@b1@` IDs identify previously compressed blocks
 
-Each message has an ID inside XML metadata tags like `<dcp-message-id>...</dcp-message-id>`.
+Each message has an ID like `@4@`. Copy the whole marker, including both `@` characters, into `startId` and `endId`.
 The same ID tag appears in every tool output of the message it belongs to — each unique ID identifies one complete message.
 Treat these tags as boundary metadata only, not as tool result content.
 
