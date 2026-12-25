@@ -5,6 +5,7 @@
 .gnupg/S.*
 .gnupg/reader_*.status
 .gnupg/random_seed
+.gnupg/crls.d/
 .gnupg/private-keys-v1.d/
 .gnupg/openpgp-revocs.d/
 .gnupg/trustdb.gpg
@@ -19,3 +20,9 @@
 !/.claude/CLAUDE.md
 !/.claude/settings.json
 /.claude.json*
+
+# Claude Code keeps logins, history and sessions here. Track only what we write.
+/repos/*/.agents/*
+!/repos/*/.agents/AGENTS.md
+!/repos/*/.agents/CLAUDE.md
+!/repos/*/.agents/mcp-servers.json

@@ -1246,6 +1246,15 @@ if has_tag("skills"):
         )
 
         link_config_dir(source_dir, org_dir, exclude=["opencode.jsonc"])
+        # Claude Code writes its own state to .claude.json, so only start it off.
+        agents_dir = f"{source_dir}/.agents"
+        server.shell(
+            name=f"Seed Claude MCP servers for {org}",
+            commands=[
+                f'if [ -f "{agents_dir}/mcp-servers.json" ] && [ ! -e "{agents_dir}/.claude.json" ]; then '
+                f'install -m 600 "{agents_dir}/mcp-servers.json" "{agents_dir}/.claude.json"; fi'
+            ],
+        )
         if org in OPENCODE_ORGS:
             files.link(
                 name=f"Link OpenCode config for {org}",
