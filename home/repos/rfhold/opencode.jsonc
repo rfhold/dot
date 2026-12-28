@@ -13,7 +13,7 @@
       "smarthome": {
         "type": "remote",
         "url": "https://smarthome-mcp.holdenitdown.net/mcp",
-        "disabled": true,
+        "disabled": false,
         "protocol": "2026-07-28",
         "pool": true
       },
