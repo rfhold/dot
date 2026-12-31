@@ -13,9 +13,10 @@
   "share": "disabled",
   "mcp": {
     "servers": {
-      "inbox": {
+      "beamspeak": {
         "type": "remote",
-        "url": "https://inbox.holdenitdown.net/mcp",
+        "url": "https://beamspeak.holdenitdown.net/mcp",
+        "protocol": "2026-07-28",
         "pool": true
       },
       "computer-use": {
@@ -54,6 +55,10 @@
         "url": "https://thinktank.beamspeak.io/mcp",
         "protocol": "2026-07-28",
         "pool": true
+      },
+      "artifacts": {
+        "type": "remote",
+        "url": "https://artifacts.holdenitdown.net/mcp"
       },
       "playwright": {
         "type": "local",
@@ -433,6 +438,7 @@
     }
   },
   "plugins": [
+    // { "package": "github:rfhold/beamspeak#ae0beba7f81acd1476718dbbfadbebce48acbeaf::path:plugins/beamspeak" },
     { "package": "github:nolnoch/grayboard#v2.4.2::path:adapters/opencode-v2" },
     "@tarquinen/opencode-dcp@3.2.0",
     "@grafana/agento11y-opencode@0.28.0"
